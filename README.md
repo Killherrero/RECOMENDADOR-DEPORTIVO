@@ -180,64 +180,56 @@ correo real con la nueva lógica. No es necesario cambiar secretos ni la configu
 
 ---
 
-## GitHub Actions: ejecución diaria y desde el móvil
+## Ejecución diaria y desde el móvil
 
-Repositorio: https://github.com/Killherrero13/RECOMENDADOR-DEPORTIVO
+Repositorio: https://github.com/Killherrero/RECOMENDADOR-DEPORTIVO
 
-El workflow «Resumen deportivo diario» programa ambos procesos a las **05:00 Europe/Madrid**.
-La zona horaria del propio schedule contempla invierno y verano; GitHub puede iniciar
-la ejecución con retraso. El correo llegará después de completar las consultas y el envío.
-Se adelantó desde las 08:30 el 26/10/2026 para dejar margen antes de despertarse;
-si el correo no ha llegado, sigue disponible la ejecución manual desde el móvil.
-El workflow debe estar en la rama predeterminada del repositorio para programarse.
+Desde el 14/12/2026, **cron-job.org inicia el resumen a las 05:15 y 06:15 en Europe/Madrid**.
+GitHub ejecuta el programa y conserva los secretos de Gmail y de las fuentes. El disparador
+programado antiguo de GitHub se retiró tras comprobar retrasos de muchas horas.
+El segundo intento comprueba el historial y omite el correo si Gmail ya aceptó el de ese día.
+No hace falta mantener encendido el ordenador.
 
-### Configura estos cuatro secretos
+La configuración, los permisos, la renovación de la conexión y las comprobaciones están en
+[PROGRAMACION_EXTERNA.md](docs/PROGRAMACION_EXTERNA.md). La plantilla sin credenciales de
+`config/cron-job.json` está desactivada y en modo de prueba para poder preparar otra conexión
+sin provocar envíos accidentales. El trabajo activo se gestiona en el panel de cron-job.org.
 
-En Settings → Secrets and variables → Actions → New repository secret:
+### Secretos en GitHub
+
+En Settings → Secrets and variables → Actions:
 
 | Nombre exacto | Valor |
 | --- | --- |
-| `FOOTBALL_API_KEY` | La clave de football-data que ya probaste |
-| `SMTP_USERNAME` | La dirección Gmail desde la que enviaste la prueba |
-| `SMTP_PASSWORD` | La contraseña de aplicación de Google que ya funcionó |
-| `EMAIL_TO` | La dirección donde quieres recibir el resumen |
+| `FOOTBALL_API_KEY` | Clave de football-data |
+| `SMTP_USERNAME` | Dirección Gmail remitente |
+| `SMTP_PASSWORD` | Contraseña de aplicación de Google |
+| `EMAIL_TO` | Dirección destinataria |
 
-Enlace directo: https://github.com/Killherrero13/RECOMENDADOR-DEPORTIVO/settings/secrets/actions
+No se necesita `EMAIL_FROM`: el remitente será `SMTP_USERNAME`. Los secretos solo se entregan
+al paso de envío real; las pruebas no los reciben. La clave limitada que usa cron-job.org
+para iniciar GitHub se guarda directamente en su panel, nunca en el repositorio.
 
-No se necesita `EMAIL_FROM`: el remitente será `SMTP_USERNAME`. No subas archivos `.env`,
-contraseñas ni claves al repositorio. No se imprimen los secretos en los logs.
-Los secretos solo se entregan al paso de ejecución real; las pruebas no los reciben.
+### Ejecución manual
 
-### Primera ejecución desde GitHub
+1. Abre Actions → «Resumen deportivo diario» → Run workflow, rama `main`.
+2. Selecciona `ambos`, `eventos` o `camiseta`.
+3. Para comprobar la conexión sin correo, marca `solo_comprobar`.
+4. Para envío normal, deja desmarcado `solo_comprobar`. El control evita repetir un envío aceptado.
+5. `forzar_reenvio` se reserva para un reenvío expresamente deseado, tras revisar la bandeja.
 
-1. Abre Actions → «Resumen deportivo diario» → Run workflow.
-2. Deja la rama predeterminada y selecciona `ambos`.
-3. Pulsa Run workflow una vez. Esa ejecución envía un correo real.
-4. Comprueba el estado de la ejecución y la recepción en Gmail.
+Los envíos inciertos se bloquean para revisión. Un fallo confirmado antes de aceptación permite
+el segundo intento. Un error parcial de una fuente no provoca otro correo si Gmail ya aceptó
+el primero. Las ejecuciones permanecen serializadas y el registro previo al envío protege
+frente a interrupciones. Si no se puede consultar ese registro, se detiene el envío.
 
-Después podrás lanzarlo igual desde el navegador del móvil y elegir `ambos`, `eventos` o `camiseta`.
-Cada lanzamiento manual envía un correo nuevo; no se aplica deduplicación entre lanzamientos.
-No hace falta mantener encendido tu ordenador.
+### Comprobaciones y diagnóstico
 
-### Qué comprueba GitHub
-
-- «Comprobaciones sin correo» se ejecuta al subir cambios o abrir una propuesta de cambios.
-  Instala dependencias y ejecuta las 41 pruebas sin contactar con las fuentes ni Gmail.
-- El workflow diario también ejecuta las pruebas antes de consultar y enviar.
-- Si falla una fuente, se envía lo disponible con aviso y la ejecución queda en rojo.
-- Si falla Gmail, la ejecución queda en rojo. Revisa la bandeja antes de repetir para evitar duplicados.
-- Solo se permite una ejecución del resumen a la vez; una nueva no cancela un envío en curso.
-- Los jobs tienen límite de diez minutos y permisos de lectura del repositorio.
-- No se publican los resúmenes como artefactos de GitHub. Quedan el correo y los logs de diagnóstico.
-
-Activa las notificaciones de fallos de Actions en tu configuración de GitHub. Si el repositorio
-es público, GitHub puede desactivar la programación tras 60 días sin actividad: comprueba el
-workflow si deja de llegar el correo. En privado, revisa también el cupo mensual de tu cuenta.
-
-La recepción real con Gmail en local fue confirmada por el usuario. La Fase 6 solo quedará
-validada tras una ejecución manual correcta en GitHub y después la primera ejecución programada.
-
-Documentación: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onschedule
+Las pruebas se ejecutan al subir cambios y antes del resumen. Se conservan durante catorce días
+los diagnósticos de las fuentes, del envío y del control diario como artefactos de GitHub.
+No borres los artefactos del día: son el historial del control de duplicados. Los fallos de
+fuentes y SMTP siguen visibles en la ejecución. El arranque externo evita depender del cron
+de GitHub; la entrega sigue requiriendo que GitHub, las fuentes y Gmail respondan.
 
 ---
 

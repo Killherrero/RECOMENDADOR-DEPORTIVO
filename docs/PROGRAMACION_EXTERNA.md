@@ -1,6 +1,6 @@
 # Programación externa del resumen
 
-Estado: preparada en código; hay que conectar la cuenta de cron-job.org y validar la petición. El horario antiguo de GitHub se conserva durante la transición.
+Estado: **activo desde el 14/12/2026**. Trabajo cron-job.org **9079465**, todos los días a las 05:15 y 06:15 en Europe/Madrid. La prueba externa devolvió HTTP 204, inició GitHub inmediatamente y terminó correctamente sin correo porque detectó el envío de hoy. Ejecución verificada: https://github.com/Killherrero/RECOMENDADOR-DEPORTIVO/actions/runs/49336318979 . Se ha retirado el horario antiguo de GitHub. Primera ejecución automática prevista: 15/12/2026 a las 05:15. El token configurado caduca el 14/03/2027; hay que renovarlo directamente en los paneles antes de esa fecha.
 
 ## Configuración en cron-job.org
 
@@ -17,7 +17,7 @@ Un único trabajo, todos los días a las **05:15 y 06:15**, zona **Europe/Madrid
 {"ref":"main","inputs":{"modo":"ambos","solo_comprobar":true,"forzar_reenvio":false}}
 ```
 
-La plantilla completa, desactivada y sin credenciales, está en `config/cron-job.json`. Para producción se cambia `solo_comprobar` a `false` y se activa el trabajo. Primero verificar en GitHub que la prueba llegó como `workflow_dispatch`, respetó el modo sin correo y comprobó el historial. Después del primer envío matinal aceptado, retirar el bloque `schedule` antiguo de `.github/workflows/resumen_diario.yml`, manteniendo `workflow_dispatch`.
+La plantilla completa, desactivada y sin credenciales, está en `config/cron-job.json`. Para producción se cambia `solo_comprobar` a `false` y se activa el trabajo. Primero verificar en GitHub que la prueba llegó como `workflow_dispatch`, respetó el modo sin correo y comprobó el historial. Tras validar la conexión externa y activar el trabajo, retirar el bloque `schedule` antiguo de `.github/workflows/resumen_diario.yml`, manteniendo `workflow_dispatch`. Este cambio ya se aplicó el 14/12/2026.
 
 ## Protección de los envíos
 

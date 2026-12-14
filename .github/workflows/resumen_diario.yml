@@ -2,9 +2,6 @@ name: Resumen deportivo diario
 run-name: Resumen deportivo · ${{ inputs.modo || 'ambos' }}
 
 on:
-  schedule:
-    - cron: '0 3 * * *'
-      timezone: Europe/Madrid
   workflow_dispatch:
     inputs:
       modo:
@@ -116,7 +113,7 @@ jobs:
         run: |
           echo '### Resumen deportivo' >> "$GITHUB_STEP_SUMMARY"
           echo "Estado del paso de envío: $RESULTADO_ENVIO" >> "$GITHUB_STEP_SUMMARY"
-          echo 'Programador externo previsto: 05:15 y 06:15 (Europe/Madrid). El horario antiguo se conserva hasta validar la conexión externa.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Programador externo activo: 05:15 y respaldo 06:15 (Europe/Madrid). También se admite ejecución manual, con control de duplicados.' >> "$GITHUB_STEP_SUMMARY"
           if [ -f vista_previa/envio.json ]; then
             echo 'Diagnóstico SMTP y copia del resumen disponibles en el artefacto diagnostico de esta ejecución.' >> "$GITHUB_STEP_SUMMARY"
           fi
