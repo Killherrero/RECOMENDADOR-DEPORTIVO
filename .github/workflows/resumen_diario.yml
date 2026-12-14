@@ -16,9 +16,18 @@ on:
           - ambos
           - eventos
           - camiseta
+      solo_comprobar:
+        description: Comprobar la conexión y los duplicados sin enviar correo
+        type: boolean
+        default: false
+      forzar_reenvio:
+        description: Reenviar aunque ya haya un envío hoy (uso excepcional)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: resumen-deportivo
@@ -45,15 +54,44 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: Comprobar el proyecto sin consultas ni correos
         run: python -m unittest discover -s tests -v
+      - name: Comprobar si ya se envió el resumen de hoy
+        id: control
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODO: ${{ inputs.modo || 'ambos' }}
+          FORZAR: ${{ inputs.forzar_reenvio || false }}
+        run: |
+          args=(--modo "$MODO")
+          if [ "$FORZAR" = "true" ]; then args+=(--forzar); fi
+          python -m resumen.control_diario "${args[@]}"
+      - name: Reservar el envío antes de contactar con Gmail
+        id: reserva
+        if: steps.control.outputs.permitido == 'true' && inputs.solo_comprobar != true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: envio-reserva-${{ steps.control.outputs.fecha }}-${{ inputs.modo || 'ambos' }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: control_diario/reserva.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Generar y enviar resumen
         id: envio
+        if: steps.reserva.outcome == 'success' && inputs.solo_comprobar != true
         env:
+          ENVIO_FECHA: ${{ steps.control.outputs.fecha }}
           MODO: ${{ inputs.modo || 'ambos' }}
           FOOTBALL_API_KEY: ${{ secrets.FOOTBALL_API_KEY }}
           SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
         run: python -m resumen --modo "$MODO" --nba --enviar --salida vista_previa
+      - name: Registrar el resultado del envío
+        if: always() && steps.reserva.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: envio-resultado-${{ steps.control.outputs.fecha }}-${{ inputs.modo || 'ambos' }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: vista_previa/envio.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Conservar diagnóstico de la agenda
         if: always()
         continue-on-error: true
@@ -61,6 +99,7 @@ jobs:
         with:
           name: diagnostico-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            control_diario/control.json
             vista_previa/diagnostico_camisetas.json
             vista_previa/diagnostico.json
             vista_previa/diagnostico.html
@@ -77,7 +116,7 @@ jobs:
         run: |
           echo '### Resumen deportivo' >> "$GITHUB_STEP_SUMMARY"
           echo "Estado del paso de envío: $RESULTADO_ENVIO" >> "$GITHUB_STEP_SUMMARY"
-          echo 'Horario diario definido en schedule (Europe/Madrid). Un fallo parcial de las fuentes principales también marca error.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Programador externo previsto: 05:15 y 06:15 (Europe/Madrid). El horario antiguo se conserva hasta validar la conexión externa.' >> "$GITHUB_STEP_SUMMARY"
           if [ -f vista_previa/envio.json ]; then
             echo 'Diagnóstico SMTP y copia del resumen disponibles en el artefacto diagnostico de esta ejecución.' >> "$GITHUB_STEP_SUMMARY"
           fi

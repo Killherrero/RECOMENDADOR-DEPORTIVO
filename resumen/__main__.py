@@ -47,6 +47,9 @@ def main():
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
     if args.enviar:
+        if args.salida:
+            args.salida.mkdir(parents=True, exist_ok=True)
+            guardar_estado_envio(args.salida, {'estado':'no_enviado'})
         try:
             obtener_config_correo()
         except ErrorConfiguracion as error:
@@ -64,6 +67,11 @@ def main():
         logging.info('Vista previa guardada en %s.', args.salida)
     if args.enviar:
         try:
+            guardar_estado_envio(args.salida, {'estado':'incierto'}, estricto=True)
+        except OSError:
+            logging.error('No se pudo registrar el inicio del envío; no se envía el correo.')
+            return 1
+        try:
             estado_envio = enviar_informe(report)
         except (ErrorConfiguracion, ErrorCorreo) as error:
             guardar_estado_envio(args.salida, getattr(error, 'diagnostico', {}) or {'estado':'fallido'})
@@ -74,12 +82,16 @@ def main():
     return 1 if result['errores'] else 0
 
 
-def guardar_estado_envio(carpeta, estado):
+def guardar_estado_envio(carpeta, estado, estricto=False):
     if carpeta:
         import json
         try:
+            import os
+            estado = {**estado, 'fecha':os.environ.get('ENVIO_FECHA') or datetime.now(MADRID_TZ).date().isoformat(),
+                      'modo':os.environ.get('MODO','ambos')}
             (carpeta/'envio.json').write_text(json.dumps(estado, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
         except OSError:
+            if estricto: raise
             logging.warning('No se pudo guardar el diagnóstico del envío; el estado de entrega no cambia.')
 
 if __name__ == '__main__':

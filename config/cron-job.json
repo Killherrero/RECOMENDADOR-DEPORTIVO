@@ -1,0 +1,39 @@
+{
+  "job": {
+    "title": "Resumen deportivo · 05:15 y respaldo 06:15",
+    "enabled": false,
+    "url": "https://api.github.com/repos/Killherrero/RECOMENDADOR-DEPORTIVO/actions/workflows/resumen_diario.yml/dispatches",
+    "saveResponses": false,
+    "requestMethod": 1,
+    "requestTimeout": 30,
+    "schedule": {
+      "timezone": "Europe/Madrid",
+      "expiresAt": 0,
+      "hours": [
+        5,
+        6
+      ],
+      "minutes": [
+        15
+      ],
+      "mdays": [
+        -1
+      ],
+      "months": [
+        -1
+      ],
+      "wdays": [
+        -1
+      ]
+    },
+    "extendedData": {
+      "headers": {
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json",
+        "Authorization": "Bearer INSERTAR_TOKEN_LIMITADO_EN_EL_PANEL",
+        "X-GitHub-Api-Version": "2022-11-28"
+      },
+      "body": "{\"ref\": \"main\", \"inputs\": {\"modo\": \"ambos\", \"solo_comprobar\": true, \"forzar_reenvio\": false}}"
+    }
+  }
+}
